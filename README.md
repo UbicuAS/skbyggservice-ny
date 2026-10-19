@@ -3,9 +3,12 @@
 Forslag til ny nettside for **SK Byggservice AS** (org.nr. 925 496 774), laget
 av Ubicu AS.
 
-- **Forhåndsvisning:** https://skbyggservice.ubicu.cloud/ (GitHub Pages)
+- **Forhåndsvisning:** https://skbyggservice.ubicu.cloud/ (GitHub Pages).
+  Blir **testside** etter lansering, der kunden ser og godkjenner endringer
+  før de legges ut på domenet.
 - **Kundens domene:** skbyggservice.no – parkert hos Domeneshop, ingen side i
-  drift (kontrollert 7. okt 2026). **Ikke rørt.**
+  drift (kontrollert 19. okt 2026). **Ikke rørt.** Siden skal ligge på et
+  webhotell hos Domeneshop. DNS og e-post røres ikke.
 
 Ren statisk HTML, uten rammeverk og uten `node_modules`. Eneste byggesteg er
 `bygg.py`, som skriver sidene med felles toppfelt og bunn.
@@ -35,10 +38,28 @@ innholdssikkerheten (CSP) som meta-tagger.
 
 1. Kunden godkjenner tekst, bilder og logo.
 2. Kontaktskjemaet kobles til en mottaker (`SKJEMA_AKTIVT`, se under).
-3. `FORHANDSVISNING = False` i `bygg.py`, og `python bygg.py`.
-4. Legg ut på kundens domene etter Ubicus metode for statiske sider på webhotell.
-5. Slett DNS-raden `skbyggservice` i ubicu.cloud, og skru av Pages for repoet,
-   så forhåndsvisningen ikke blir liggende igjen.
+3. `bygg.py` lager to utgaver (gjøres ved lansering, i dag bare én):
+   - **testutgave** i repoets rot, som vises på skbyggservice.ubicu.cloud:
+     `noindex`, banner «Testversjon», ubicu.cloud i canonical/OG/JSON-LD
+   - **driftsutgave** i en egen mappe utenfor repoet: indekserbar, uten banner,
+     skbyggservice.no i canonical/OG/sitemap/JSON-LD
+4. Legg ut driftsutgaven på kundens domene etter Ubicus metode for statiske
+   sider på webhotell.
+5. GitHub Pages og DNS-raden `skbyggservice` i ubicu.cloud **blir stående**,
+   fordi forhåndsvisningen blir testside. Skal testsiden en dag legges ned,
+   skrus Pages av og DNS-raden slettes **samtidig**, så det ikke blir en
+   hengende CNAME.
+
+### Endringer etter lansering
+
+1. Endringen lastes opp til GitHub og vises på testsiden.
+2. Kunden ser den og godkjenner den.
+3. Driftsutgaven bygges fra samme commit og legges ut på skbyggservice.no.
+   Forrige versjon arkiveres på webhotellet.
+4. Commiten merkes med en tag `drift-ÅÅÅÅ-MM-DD`.
+
+Kontaktskjemaet og `.htaccess` virker bare på webhotellet og testes der, ikke
+på testsiden.
 
 ## Kontaktskjemaet
 
