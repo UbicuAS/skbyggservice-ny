@@ -154,7 +154,7 @@ def svg(viewbox, innhold, tittel=True):
 
 
 def skriv(navn, tekst):
-    fil = ROT / "merkevare" / navn
+    fil = ROT / "public" / "merkevare" / navn
     fil.parent.mkdir(exist_ok=True)
     fil.write_text(tekst, encoding="utf-8", newline="\n")
     print(f"  {fil.relative_to(ROT)}  {fil.stat().st_size // 1024 + 1} kB")
@@ -202,7 +202,7 @@ def main():
                                  f'rx="{side * 0.08:.1f}" fill="{o}"/>'
                                  f'<path fill="{s}" fill-rule="evenodd" d="{bane(topp)}"/>', tittel=False))
 
-    (ROT / "merkevare" / "logo-farger.txt").write_text(
+    (ROT / "public" / "merkevare" / "logo-farger.txt").write_text(
         f"Målt i {Path(sys.argv[1]).name}\noransje {o}\nsvart {s}\n", encoding="utf-8", newline="\n")
 
 

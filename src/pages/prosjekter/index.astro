@@ -1,0 +1,49 @@
+---
+import Side from '../../layouts/Side.astro';
+import Bilde from '../../components/Bilde.astro';
+import Ikon from '../../components/Ikon.astro';
+import { FACEBOOK, FIRMA, FYLKE, KOMMUNE } from '../../data/firma.mjs';
+import { brodsmuler } from '../../data/strukturert.mjs';
+import data from '../../data/prosjekter.json';
+import { myk, nr, prosjektmeta } from '../../lib/tekst.mjs';
+
+const PROSJEKTER = data.prosjekter;
+---
+<Side
+  tittel={`Prosjekter – bad, terrasse og drenering | ${FIRMA}`}
+  beskrivelse={`Se prosjekter fra ${FIRMA}: bad og vaskerom, tilbygg, terrasser, drenering og massetransport i ${KOMMUNE}, Hamar og ${FYLKE}.`}
+  kanonisk="/prosjekter/"
+  ld={[brodsmuler([['Forside', '/'], ['Prosjekter', '/prosjekter/']])]}
+  kroppKlasse="undersiden"
+>
+  <article class="prosjektside prosjektoversikt">
+    <div class="ramme">
+      <nav class="brodsmuler" aria-label="Brødsmuler"><a href="/">Forside</a><span aria-hidden="true">/</span><span aria-current="page">Prosjekter</span></nav>
+      <p class="stikk">Prosjekter · {PROSJEKTER.length} jobber</p>
+      <h1>Arbeid vi står for</h1>
+      <p class="prosjektside__ingress">Et utvalg av jobbene vi har gjort for private og bedrifter – fra bad og tilbygg til terrasser, graving, drenering og massetransport. Klikk deg inn på et prosjekt for flere bilder og hva vi gjorde.</p>
+      <ol class="prosjektliste">
+        {PROSJEKTER.map((p, i) => {
+          const url = `/prosjekter/${p.slug}/`;
+          const [navn, alt] = p.bilder[0];
+          return (
+            <li class="prosjektrad sig">
+              <a class="prosjektrad__bilde" href={url} tabindex="-1" aria-hidden="true"><Bilde navn={navn} alt={alt} sizes="(min-width: 860px) 40vw, 100vw" /></a>
+              <div class="prosjektrad__tekst">
+                <p class="prosjektrad__meta"><span class="prosjektrad__nr">{nr(i + 1)}</span>{prosjektmeta(p)}</p>
+                <h2><a href={url} set:html={myk(p.tittel)} /></h2>
+                <p class="prosjektrad__ingress">{p.ingress}</p>
+                <ul class="merkelapper" aria-label="Arbeid i prosjektet">{p.arbeid.slice(0, 5).map((x) => <li>{x}</li>)}</ul>
+                <a class="prosjektkort__lenke" href={url} aria-hidden="true" tabindex="-1">Se prosjektet <Ikon navn="pil" /></a>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div class="prosjektside__cta">
+        <h2>Har du en lignende jobb?</h2>
+        <div class="knapperad"><a class="knapp" href="/#kontakt">Be om befaring <Ikon navn="pil" /></a><a class="knapp knapp--tom" href={FACEBOOK} rel="noopener">Flere bilder på Facebook</a></div>
+      </div>
+    </div>
+  </article>
+</Side>

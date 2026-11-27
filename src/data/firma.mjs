@@ -24,6 +24,12 @@ export const DOMENE = FORHANDSVISNING
   ? 'https://skbyggservice.ubicu.cloud'
   : 'https://skbyggservice.no';
 
+// Kontaktskjemaet trenger en mottaker på serveren (f.eks. skjema.php på et
+// webhotell). Til den finnes, sender skjemaet ingenting: knappen er ikke en
+// send-knapp, og skriptet forklarer hvordan man tar kontakt i stedet.
+export const SKJEMA_AKTIVT = false;
+export const SKJEMA_MOTTAKER = '/skjema.php';
+
 // Siden laster bare egne filer. GitHub Pages kan ikke sette HTTP-headere, så
 // innholdssikkerheten står som meta-tagg. Inline stil og skript er ikke lov.
 export const CSP =

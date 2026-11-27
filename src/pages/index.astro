@@ -1,0 +1,202 @@
+---
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import Side from '../layouts/Side.astro';
+import Bilde from '../components/Bilde.astro';
+import Ikon from '../components/Ikon.astro';
+import Prosjektkort from '../components/Prosjektkort.astro';
+import Facebookkort from '../components/Facebookkort.astro';
+import {
+  ANSATTE, EPOST, FIRMA, FYLKE, GASELLE_AAR, KOMMUNE, KORTNAVN, ORGNR, POSTSTED,
+  SENTRAL_GODKJENNING as G, SKJEMA_AKTIVT, SKJEMA_MOTTAKER, STIFTET, TJENESTER, TLF_URI, TLF_VIS,
+} from '../data/firma.mjs';
+import data from '../data/prosjekter.json';
+import { srcset, varianter } from '../lib/bilder.mjs';
+import { versjonert } from '../lib/filer.mjs';
+import { nr } from '../lib/tekst.mjs';
+
+const { prosjekter: PROSJEKTER, steg: STEG } = data;
+
+// Video fra Higgsfield eller kunden: legg bilder/hero.mp4 i public/. Bildet er da plakat.
+const video = existsSync(resolve(process.cwd(), 'public', 'bilder', 'hero.mp4'));
+const plakat = video ? varianter('hero').at(-2)[1] : '';
+
+// Flere ord gir lengre bånd: juster rulletiden i css/stil.css (.baand__spor)
+// i samme forhold, så farten blir den samme.
+const BAAND = ['Totalentreprenør', 'Nybygg', 'Tilbygg', 'Rehabilitering', 'Bad og vaskerom', 'Støping', 'Drenering', 'Graving', 'Massetransport', 'Pukk · Singel · Matjord'];
+
+// Forsiden viser de tre som er merket «forside». Er det færre enn tre, fylles
+// plassen med de neste, og til slutt Facebook-kortet. Alle står på /prosjekter/.
+const valgt = PROSJEKTER.filter((p) => p.forside).slice(0, 3);
+valgt.push(...PROSJEKTER.filter((p) => !valgt.includes(p)).slice(0, 3 - valgt.length));
+---
+<Side
+  tittel={`Snekker og tømrer i ${POSTSTED} | ${FIRMA}`}
+  beskrivelse={`${FIRMA} er snekkerfirmaet fra ${POSTSTED}: nybygg, tilbygg, rehabilitering, graving, drenering og massetransport i ${KOMMUNE} og ${FYLKE}.`}
+  kanonisk="/"
+  kroppKlasse="forside"
+>
+  {!video && <link slot="hode" rel="preload" as="image" type="image/webp" imagesrcset={srcset('hero')} imagesizes="100vw" fetchpriority="high">}
+
+  <section class="hero" aria-labelledby="hero-tittel">
+    <div class="hero__bakgrunn">
+      {video
+        ? <video class="hero__media" autoplay muted loop playsinline preload="metadata" poster={plakat} aria-hidden="true"><source src="/bilder/hero.mp4" type="video/mp4"></video>
+        : <Bilde navn="hero" alt="Illustrasjon: råbygg i tre om kvelden, med arbeidslys og sirkelsag på en bukk" sizes="100vw" klasse="hero__media" prioritet />}
+      <div class="hero__lys" aria-hidden="true"></div>
+      <canvas class="hero__flis" aria-hidden="true"></canvas>
+      <div class="hero__skygge" aria-hidden="true"></div>
+    </div>
+    <div class="ramme hero__innhold">
+      <h1 class="hero__h1" id="hero-tittel"><span class="stikk hero__stikk"><span class="prikk" aria-hidden="true"></span>Snekker · Tømrer · Graving · Massetransport – {POSTSTED}</span> <span class="hero__tittel"><span class="linje"><span>Bygget</span></span> <span class="linje"><span>for å</span></span> <span class="linje"><span class="hero__fyll">stå.</span></span></span></h1>
+      <div class="hero__under">
+        <p class="hero__ingress">{KORTNAVN} er snekkerfirmaet fra {POSTSTED} som tar jobben fra første spadetak til siste list – nybygg, tilbygg, rehabilitering, graving, drenering og massetransport.</p>
+        <div class="knapperad">
+          <a class="hero__godkjent" href="#godkjent"><img src={versjonert(G.merke)} width="425" height="425" alt="Sentralt godkjent – se godkjenningen" decoding="async"></a>
+          <a class="knapp" href="#kontakt">Be om befaring <Ikon navn="pil" /></a>
+          <a class="knapp knapp--tom" href={`tel:${TLF_URI}`}><Ikon navn="tlf" />{TLF_VIS}</a>
+        </div>
+      </div>
+    </div>
+    <div class="hero__fot">
+      <ul class="ramme hero__fakta">
+        <li><span>Etablert</span>{STIFTET}</li>
+        <li><span>Ansatte</span>{ANSATTE}</li>
+        <li><span>Base</span>{POSTSTED}, {FYLKE}</li>
+        <li><span>Gaselle</span>{GASELLE_AAR}</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="baand-ramme" aria-hidden="true">
+    <div class="baand"><div class="baand__spor">
+      {[1, 2].map(() => <div class="baand__gruppe">{BAAND.map((o) => <Fragment><span>{o}</span><span class="stjerne" aria-hidden="true"></span></Fragment>)}</div>)}
+    </div></div>
+  </div>
+
+  <div class="maalt">
+    {/* Målebåndet sett ovenfra (Higgsfield, illustrasjon): kroken er hektet på bunnen av
+        heroen, og huset står fast nederst i skjermen mens båndet trekkes ut av det. */}
+    <img class="maalebaand-krok" src={versjonert('merkevare/maalebaand-krok.webp')} width="81" height="62" alt="" aria-hidden="true" decoding="async">
+    <div class="maalebaand-spor" aria-hidden="true"><img class="maalebaand-hus" src={versjonert('merkevare/maalebaand-hus.webp')} width="168" height="310" alt="" decoding="async"></div>
+
+    <section class="seksjon tjenester" id="tjenester" aria-labelledby="tjenester-tittel" data-maal="1">
+      <div class="ramme">
+        <div class="seksjonstopp">
+          <p class="stikk"><span class="stikk__maal">1m</span> – Tjenester</p>
+          <h2 id="tjenester-tittel" class="sig">Hva vi gjør</h2>
+          <p class="seksjonstopp__ingress sig">Små og store oppdrag innen snekkerarbeid, graving og massetransport. Vi er sju ansatte med verktøy, gravemaskin og traktor, og tar oppdrag for både private og bedrifter.</p>
+        </div>
+        <ol class="tjenesteliste">
+          {TJENESTER.map(([nokkel, tittel, tekst], i) => (
+            <li class="tjeneste sig">
+              <a class="tjeneste__lenke" href="#kontakt" data-tjeneste={nokkel}>
+                <span class="tjeneste__nr">{nr(i + 1)}</span>
+                <h3 set:html={tittel} />
+                <p class="tjeneste__tekst">{tekst}</p>
+                <span class="tjeneste__pil" aria-hidden="true"><Ikon navn="pil" /></span>
+                <span class="usynlig">– be om befaring</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="seksjon prosjekter" id="prosjekter" aria-labelledby="prosjekter-tittel" data-maal="2">
+      <div class="ramme">
+        <div class="seksjonstopp">
+          <p class="stikk"><span class="stikk__maal">2m</span> – Prosjekter</p>
+          <h2 id="prosjekter-tittel" class="sig">Arbeid vi står for</h2>
+          <p class="seksjonstopp__ingress sig">Et utvalg av jobbene vi har gjort. Klikk deg inn på et prosjekt for å se flere bilder og hva vi gjorde.</p>
+        </div>
+        <div class="prosjektgrid">
+          {valgt.map((p) => <Prosjektkort p={p} />)}
+          {valgt.length < 3 && <Facebookkort />}
+        </div>
+        <div class="prosjekter__mer sig"><a class="knapp" href="/prosjekter/">Se flere prosjekter <Ikon navn="pil" /></a></div>
+      </div>
+    </section>
+
+    <section class="seksjon om" id="om-oss" aria-labelledby="om-tittel" data-maal="3">
+      <div class="ramme">
+        <div class="om__grid">
+          <div>
+            <p class="stikk"><span class="stikk__maal">3m</span> – Om oss</p>
+            <h2 id="om-tittel" class="sig">Lokale folk.<br>Ordentlig arbeid.</h2>
+          </div>
+          <div class="om__tekst sig">
+            <p>{FIRMA} ble startet i {STIFTET} og holder til i {POSTSTED} i {KOMMUNE}. I dag er vi {ANSATTE} ansatte som tar alt fra små reparasjoner til hele bygg – og som stiller med gravemaskin og traktor når jobben krever det.</p>
+            <p>Hos oss snakker du med dem som faktisk gjør jobben. Vi holder avtaler, sier fra tidlig hvis noe endrer seg, og leverer arbeid vi gjerne setter navnet vårt på.</p>
+          </div>
+        </div>
+        <div class="tall">
+          <div class="sig"><b data-tell={STIFTET} data-fra="2000">{STIFTET}</b><span>Etablert</span></div>
+          <div class="sig"><b data-tell={ANSATTE}>{ANSATTE}</b><span>Ansatte</span></div>
+          <div class="sig"><b data-tell={TJENESTER.length}>{TJENESTER.length}</b><span>Fagområder</span></div>
+        </div>
+        <div class="utmerket" id="godkjent">
+          <div class="utmerket__kort sig">
+            <img class="utmerket__godkjent" src={versjonert(G.merke)} width="425" height="425" alt="Godkjenningsmerket: Sentralt godkjent" loading="lazy" decoding="async">
+            <h3>Sentralt godkjent</h3>
+            <p>Godkjent av Direktoratet for byggkvalitet som utførende i tiltaksklasse {G.tiltaksklasse} innen:</p>
+            <ul class="utmerket__liste">{G.omraader.map((o) => <li>{o}</li>)}</ul>
+            <a class="utmerket__lenke" href={G.register} rel="noopener">Se godkjenningen i registeret <Ikon navn="pil" /></a>
+          </div>
+          <div class="utmerket__kort sig">
+            <span class="utmerket__merke"><Ikon navn="vekst" /></span>
+            <h3>Gaselle-bedrift {GASELLE_AAR}</h3>
+            <p>Kåret av Dagens Næringsliv, som hvert år kårer Norges mest fremgangsrike bedrifter.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seksjon prosess" id="prosess" aria-labelledby="prosess-tittel" data-maal="4">
+      <div class="ramme">
+        <div class="seksjonstopp">
+          <p class="stikk"><span class="stikk__maal">4m</span> – Slik jobber vi</p>
+          <h2 id="prosess-tittel" class="sig">Fire steg.<br>Ingen over&shy;raskelser.</h2>
+        </div>
+        <ol class="steg">{STEG.map(([t, x], i) => <li class="sig"><span class="steg__nr" aria-hidden="true">{nr(i + 1)}</span><h3>{t}</h3><p set:html={x} /></li>)}</ol>
+      </div>
+    </section>
+
+    <section class="seksjon kontakt" id="kontakt" aria-labelledby="kontakt-tittel" data-maal="5">
+      <div class="ramme kontakt__grid">
+        <div>
+          <p class="stikk"><span class="stikk__maal">5m</span> – Kontakt</p>
+          <h2 id="kontakt-tittel" class="sig">Har du en jobb til oss?</h2>
+          <p class="kontakt__ingress sig">Fortell kort hva du trenger hjelp til, så ringer vi deg tilbake. Vil du heller ringe selv, er det bare å slå på tråden.</p>
+          <a class="kontakt__tlf sig" href={`tel:${TLF_URI}`}>{TLF_VIS}</a>
+          <ul class="kontakt__liste sig">
+            <li><a href={`mailto:${EPOST}`}>{EPOST}</a></li>
+            <li>{POSTSTED} · {KOMMUNE} · {FYLKE}</li>
+            <li>Org.nr. {ORGNR}</li>
+          </ul>
+        </div>
+        <div class="sig">
+          {/* Uten mottaker er knappen ikke en send-knapp: skjemaet kan ikke sendes noe sted. */}
+          <form class="skjema" id="skjema" method={SKJEMA_AKTIVT ? 'post' : undefined} action={SKJEMA_AKTIVT ? SKJEMA_MOTTAKER : undefined} data-aktiv={SKJEMA_AKTIVT ? 'ja' : 'nei'}>
+            <div class="felter-2">
+              <div class="felt"><label for="navn">Navn</label><input id="navn" name="navn" type="text" autocomplete="name" maxlength="100" required></div>
+              <div class="felt"><label for="telefon">Telefon</label><input id="telefon" name="telefon" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" pattern="[0-9 +\(\)\-]{8,20}" required></div>
+            </div>
+            <div class="felter-2">
+              <div class="felt"><label for="epost">E-post <span>(valgfritt)</span></label><input id="epost" name="epost" type="email" autocomplete="email" maxlength="120"></div>
+              <div class="felt"><label for="sted">Hvor er jobben?</label><input id="sted" name="sted" type="text" autocomplete="address-level2" maxlength="80" placeholder="F.eks. Brumunddal"></div>
+            </div>
+            <div class="felt"><label for="type">Hva gjelder det?</label><select id="type" name="type"><option value="">Velg</option>{TJENESTER.map(([k, t]) => <option value={k}>{t.replaceAll('&shy;', '')}</option>)}<option value="annet">Annet</option></select></div>
+            <div class="felt"><label for="melding">Fortell kort om jobben</label><textarea id="melding" name="melding" rows="5" maxlength="2000" required></textarea></div>
+            <div class="skjult-felt" aria-hidden="true"><label for="nettsted">La dette feltet stå tomt</label><input id="nettsted" name="nettsted" type="text" tabindex="-1" autocomplete="off"></div>
+            <button class="knapp skjema__send" type={SKJEMA_AKTIVT ? 'submit' : 'button'}>Send forespørsel <Ikon navn="pil" /></button>
+            <p class="skjema__status" role="status" aria-live="polite"></p>
+            <p class="skjema__notis">Vi bruker opplysningene bare til å svare deg. Les mer om <a href="/personvern/">personvern</a>.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+  {/* Målebåndet langs venstre kant. js/side.js tegner det etter seksjonenes posisjoner. */}
+  <div class="maaler" aria-hidden="true"><span class="maaler__tall">1,00</span></div>
+</Side>

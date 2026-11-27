@@ -1,0 +1,17 @@
+---
+import Bilde from './Bilde.astro';
+import Ikon from './Ikon.astro';
+import { KORT_SIZES } from '../lib/bilder.mjs';
+import { myk, prosjektmeta } from '../lib/tekst.mjs';
+
+const { p } = Astro.props;
+const [navn, alt] = p.bilder[0];
+---
+<a class="prosjektkort sig" href={`/prosjekter/${p.slug}/`}>
+  <div class="prosjektkort__bilde"><Bilde navn={navn} alt={alt} sizes={KORT_SIZES} /></div>
+  <div class="prosjektkort__tekst">
+    <p class="prosjektkort__meta">{prosjektmeta(p)}</p>
+    <h3 set:html={myk(p.tittel)} />
+    <span class="prosjektkort__lenke">Se prosjektet <Ikon navn="pil" /></span>
+  </div>
+</a>

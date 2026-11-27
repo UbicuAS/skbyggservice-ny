@@ -10,14 +10,17 @@ av Ubicu AS.
   drift (kontrollert 19. okt 2026). **Ikke rørt.** Siden skal ligge på et
   webhotell hos Domeneshop. DNS og e-post røres ikke.
 
-Ren statisk HTML, uten rammeverk og uten `node_modules`. Eneste byggesteg er
-`bygg.py`, som skriver sidene med felles toppfelt og bunn.
+Bygget med **Astro** (fra 27. nov 2026, Marius: Astro på alle nettsider).
+Resultatet er fortsatt ren statisk HTML i `dist/`. Før det var byggesteget
+`bygg.py`, som finnes i historikken. Astro-utgaven ble kontrollert mot den:
+alle 17 sidene er like i tagger, attributter og tekst, og `robots.txt`,
+`sitemap.xml` og `site.webmanifest` er byte-like.
 
 ---
 
 ## ⚠️ Forhåndsvisning kontra drift – én bryter
 
-`FORHANDSVISNING` øverst i `bygg.py` styrer alt som skiller forhåndsvisningen
+`FORHANDSVISNING` i `src/data/firma.mjs` styrer alt som skiller forhåndsvisningen
 fra en side i drift:
 
 | | Forhåndsvisning (`True`) | Drift (`False`) |
@@ -38,8 +41,8 @@ innholdssikkerheten (CSP) som meta-tagger.
 
 1. Kunden godkjenner tekst, bilder og logo.
 2. Kontaktskjemaet kobles til en mottaker (`SKJEMA_AKTIVT`, se under).
-3. `bygg.py` lager to utgaver (gjøres ved lansering, i dag bare én):
-   - **testutgave** i repoets rot, som vises på skbyggservice.ubicu.cloud:
+3. Bygget lager to utgaver (gjøres ved lansering, i dag bare én):
+   - **testutgave** i `dist/`, som vises på skbyggservice.ubicu.cloud:
      `noindex`, banner «Testversjon», ubicu.cloud i canonical/OG/JSON-LD
    - **driftsutgave** i en egen mappe utenfor repoet: indekserbar, uten banner,
      skbyggservice.no i canonical/OG/sitemap/JSON-LD
@@ -63,33 +66,62 @@ på testsiden.
 
 ## Kontaktskjemaet
 
-`SKJEMA_AKTIVT = False`: skjemaet sender ingenting. Knappen er ikke en
-send-knapp, og skriptet viser en beskjed om å ringe eller sende e-post.
-Ingen opplysninger forlater nettleseren. Før lansering trengs en mottaker på
-serveren (PHP på webhotellet, med spamvern), og så settes bryteren til `True`.
+`SKJEMA_AKTIVT = false` (i `src/data/firma.mjs`): skjemaet sender ingenting.
+Knappen er ikke en send-knapp, og skriptet viser en beskjed om å ringe eller
+sende e-post. Ingen opplysninger forlater nettleseren. Før lansering trengs en
+mottaker på serveren (PHP på webhotellet, med spamvern), og så settes bryteren
+til `true`.
 
-## Bygge og se lokalt
+## Bygge og kontrollere
+
+Krever Node 22.12 eller nyere, og Python med Pillow til kontrollen.
 
 ```bash
-python bygg.py
+npm ci
+npm run build                  # skriver siden til dist/
+python verktoy/kontroller.py   # stopper ved feil – kjør før hver push
 ```
 
-Siden er ren statisk HTML og kan vises med en hvilken som helst statisk
-webserver som peker på mappa.
+**Bygg ikke på `Z:`.** `node_modules` er ca. 140 MB og hører ikke hjemme på
+delingen. Bygg i en kopi på `C:`. Den lokale forhåndsvisningen
+(`preview.py skbyggservice`) serverer `dist/`, så kopier det bygde resultatet
+dit før du ser på det.
+
+Bygget stopper hvis den sentrale godkjenningen har gått ut, og varsler 60
+dager før (`sjekkGodkjenning()` i `src/data/firma.mjs`).
+
+## Utlegging av testsiden
+
+`.github/workflows/pages.yml` bygger, kjører `kontroller.py` og legger `dist/`
+ut på GitHub Pages ved hver push til `main`. Pages må stå på kilden
+**«GitHub Actions»** (før Astro var kilden `main`-branchen direkte).
 
 ## Filer
 
 ```
-bygg.py                 all tekst, metadata og strukturerte data
-css/stil.css            stilarket, med designtokens øverst
-js/side.js              meny, innsig, tellere, skjema og hero-animasjonen
-bilder/                 webp i flere bredder (lages med verktoy/lag_bilder.py)
-merkevare/              logo, favicon og delebilde
-fonter/                 Inter og JetBrains Mono, selvhostet (SIL OFL 1.1)
-verktoy/lag_bilder.py   nettversjoner av et bilde, uten metadata (EXIF/GPS)
-verktoy/spor_logo.py    sporer kundens logo fra bildefil til SVG
-CNAME, .nojekyll        GitHub Pages – lette å slette i vanvare, ikke gjør det
+src/data/firma.mjs        firmaopplysninger, tjenester, godkjenning og bryterne
+src/data/prosjekter.json  prosjektene og «Slik jobber vi»-stegene
+src/data/strukturert.mjs  JSON-LD som ligger på alle sider
+src/pages/                sidene, robots.txt og site.webmanifest
+src/layouts/Side.astro    <head>, toppfelt og bunn
+src/components/           toppfelt, bunn, bilde, prosjektkort og ikoner
+src/lib/etterbygg.mjs     skriver sitemap.xml og llms.txt etter bygget
+public/css/stil.css       stilarket, med designtokens øverst
+public/js/side.js         meny, innsig, tellere, skjema og hero-animasjonen
+public/bilder/            webp i flere bredder (lages med verktoy/lag_bilder.py)
+public/merkevare/         logo, favicon og delebilde
+public/fonter/            Inter og JetBrains Mono, selvhostet (SIL OFL 1.1)
+verktoy/kontroller.py     kontroll før publisering
+verktoy/lag_bilder.py     nettversjoner av et bilde, uten metadata (EXIF/GPS)
+verktoy/spor_logo.py      sporer kundens logo fra bildefil til SVG
+verktoy/sitemap-datoer.json  dato per side i sitemapen, endres bare når siden endres
+public/CNAME, .nojekyll   GitHub Pages – lette å slette i vanvare, ikke gjør det
 ```
+
+**Prosjekter** legges inn i `src/data/prosjekter.json`. Sted oppgis bare der
+firmaet selv har oppgitt det, og aldri mer presist enn kommune. Aldri adresse,
+kundenavn, husnummer, bilnummer eller personer. `"forside": true` gir plass
+blant de tre på forsiden.
 
 ## Heroen
 
@@ -105,7 +137,7 @@ et prosjekt kunden har gjort. Bevegelsen er laget med CSS og `js/side.js`:
 Animasjonen tegnes ikke når heroen er ute av syne eller fanen er skjult. Med
 «redusert bevegelse» i operativsystemet står alt stille.
 
-**Video:** legg en `bilder/hero.mp4` i mappa og kjør `bygg.py`. Da brukes video
+**Video:** legg en `public/bilder/hero.mp4` i mappa og bygg på nytt. Da brukes video
 automatisk, med bildet som plakat.
 
 ## Merkevare

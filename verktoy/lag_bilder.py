@@ -5,8 +5,8 @@ Lager nettversjoner (webp i flere bredder) av ett kildebilde.
     python verktoy/lag_bilder.py <kildebilde> <navn> [--bredder 480,800,1280]
     python verktoy/lag_bilder.py <kildebilde> delebilde --delebilde
 
-Resultatet havner i bilder/<navn>-<bredde>.webp. Med --delebilde lages i stedet
-merkevare/delebilde.jpg, beskåret til 1200 x 630 (Open Graph).
+Resultatet havner i public/bilder/<navn>-<bredde>.webp. Med --delebilde lages i stedet
+public/merkevare/delebilde.jpg, beskåret til 1200 x 630 (Open Graph).
 
 Originalene ligger UTENFOR repoet, fordi de kan ha metadata (EXIF/GPS) og
 er unødig store. Det som skrives hit har ingen metadata:
@@ -37,7 +37,7 @@ def les(kilde: Path) -> Image.Image:
 
 
 def lag_varianter(im: Image.Image, navn: str, bredder) -> None:
-    ut = ROT / "bilder"
+    ut = ROT / "public" / "bilder"
     ut.mkdir(exist_ok=True)
     for b in bredder:
         if b > im.width:
@@ -57,7 +57,7 @@ def lag_delebilde(im: Image.Image) -> None:
     venstre = stor.width - maal_b
     topp = (stor.height - maal_h) // 2
     utsnitt = stor.crop((venstre, topp, venstre + maal_b, topp + maal_h))
-    fil = ROT / "merkevare" / "delebilde.jpg"
+    fil = ROT / "public" / "merkevare" / "delebilde.jpg"
     fil.parent.mkdir(exist_ok=True)
     utsnitt.save(fil, "JPEG", quality=84, optimize=True, progressive=True)
     print(f"  {fil.relative_to(ROT)}  {maal_b}x{maal_h}  {fil.stat().st_size // 1024} kB")

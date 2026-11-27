@@ -1,0 +1,63 @@
+---
+import Side from '../../layouts/Side.astro';
+import Bilde from '../../components/Bilde.astro';
+import Ikon from '../../components/Ikon.astro';
+import Prosjektkort from '../../components/Prosjektkort.astro';
+import Facebookkort from '../../components/Facebookkort.astro';
+import { FIRMA, TLF_URI, TLF_VIS } from '../../data/firma.mjs';
+import { brodsmuler } from '../../data/strukturert.mjs';
+import data from '../../data/prosjekter.json';
+import { KORT_SIZES, varianter } from '../../lib/bilder.mjs';
+import { myk, prosjektbeskrivelse, prosjektmeta } from '../../lib/tekst.mjs';
+
+export function getStaticPaths() {
+  return data.prosjekter.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+
+const { p } = Astro.props;
+const url = `/prosjekter/${p.slug}/`;
+const stedTittel = p.sted ? ` – ${p.sted}` : '';
+const stedTekst = p.sted ? ` i ${p.sted}` : '';
+const andre = data.prosjekter.filter((q) => q.slug !== p.slug);
+---
+<Side
+  tittel={`${p.tittel}${stedTittel} | ${FIRMA}`}
+  beskrivelse={prosjektbeskrivelse(p, stedTekst)}
+  kanonisk={url}
+  ld={[brodsmuler([['Forside', '/'], ['Prosjekter', '/prosjekter/'], [p.tittel, url]])]}
+  kroppKlasse="undersiden"
+>
+  <article class="prosjektside">
+    <div class="ramme">
+      <nav class="brodsmuler" aria-label="Brødsmuler"><a href="/">Forside</a><span aria-hidden="true">/</span><a href="/prosjekter/">Prosjekter</a><span aria-hidden="true">/</span><span aria-current="page">{p.tittel}</span></nav>
+      <p class="stikk">Prosjekt · {prosjektmeta(p, false)}</p>
+      <h1 set:html={myk(p.tittel)} />
+      <div class="prosjektside__topp">
+        <div>
+          <p class="prosjektside__ingress">{p.ingress}</p>
+          {p.sitat && <blockquote class="prosjektside__sitat"><p>«{p.sitat}»</p><footer>Fra Facebook-siden vår</footer></blockquote>}
+        </div>
+        <div class="prosjektside__arbeid">
+          <h2>Dette gjorde vi</h2>
+          <ul class="hakeliste">{p.arbeid.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      </div>
+      <div class="prosjektside__galleri">
+        {p.bilder.map(([n, alt]) => (
+          <a class="prosjektside__bilde lysboks" href={varianter(n).at(-1)[1]} aria-label={`Vis større: ${alt}`}><Bilde navn={n} alt={alt} sizes={KORT_SIZES} /></a>
+        ))}
+      </div>
+      <div class="prosjektside__cta">
+        <h2>Har du en lignende jobb?</h2>
+        <div class="knapperad"><a class="knapp" href="/#kontakt">Be om befaring <Ikon navn="pil" /></a><a class="knapp knapp--tom" href={`tel:${TLF_URI}`}><Ikon navn="tlf" />{TLF_VIS}</a></div>
+      </div>
+      <section class="prosjektside__andre" aria-labelledby="andre-tittel">
+        <h2 id="andre-tittel">Flere prosjekter</h2>
+        <div class="prosjektgrid">
+          {andre.map((q) => <Prosjektkort p={q} />)}
+          <Facebookkort />
+        </div>
+      </section>
+    </div>
+  </article>
+</Side>

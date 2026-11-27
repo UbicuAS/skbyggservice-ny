@@ -1,0 +1,21 @@
+---
+import { srcset, varianter } from '../lib/bilder.mjs';
+
+interface Props { navn: string; alt: string; sizes: string; klasse?: string; prioritet?: boolean }
+const { navn, alt, sizes, klasse, prioritet = false } = Astro.props;
+const kilder = varianter(navn);
+// src peker på en mellomstor variant, så nettlesere uten srcset ikke henter den største
+const [b, src, h] = kilder[Math.min(kilder.length - 1, Math.floor(kilder.length / 2))];
+---
+<img
+  class={klasse || undefined}
+  src={src}
+  srcset={srcset(navn)}
+  sizes={sizes}
+  width={b}
+  height={h}
+  alt={alt}
+  fetchpriority={prioritet ? 'high' : undefined}
+  loading={prioritet ? undefined : 'lazy'}
+  decoding="async"
+>

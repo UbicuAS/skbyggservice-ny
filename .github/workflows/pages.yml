@@ -1,0 +1,52 @@
+# Bygger siden med Astro og legger dist/ ut på GitHub Pages
+# (skbyggservice.ubicu.cloud). Krever at Pages i repoet bruker
+# «GitHub Actions» som kilde, ikke «Deploy from a branch».
+name: Bygg og legg ut
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "pillow==11.*"
+      # Stopper utleggingen ved feil (død lenke, manglende noindex, metadata i bilder …).
+      - run: python verktoy/kontroller.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  legg-ut:
+    needs: bygg
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.ut.outputs.page_url }}
+    steps:
+      - id: ut
+        uses: actions/deploy-pages@v4

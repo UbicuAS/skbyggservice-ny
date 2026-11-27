@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Kontroll før publisering. Kjør ETTER bygg.py og FØR git push:
+Kontroll før publisering. Kjør ETTER `npm run build` og FØR git push:
 
-    python verktoy/kontroller.py && git push
+    npm run build && python verktoy/kontroller.py && git push
 
 Avslutter med feilkode 1 hvis noe er galt, så kommandoen over stopper.
-Leser bare filene i repoet. Lanseringstesten kjøres i en midlertidig kopi.
+Leser kildene i repoet og det bygde resultatet i dist/. Lanseringstesten
+bygger en kopi i .lanseringstest/ (inne i prosjektet, så den finner
+node_modules) og sletter den etterpå.
 
 Kontrollerer:
   1. ingen metadata (EXIF/XMP) i bilder
@@ -14,7 +16,7 @@ Kontrollerer:
   3. alle interne lenker og ressurser finnes, og ?v=-hashene stemmer
   4. url() i CSS peker på filer som finnes
   5. CNAME, .nojekyll og robots.txt
-  6. lanseringsbryteren: FORHANDSVISNING = False fjerner alle spor
+  6. lanseringsbryteren: FORHANDSVISNING = false fjerner alle spor
 """
 
 import hashlib
@@ -22,12 +24,15 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from PIL import Image
 
 ROT = Path(__file__).resolve().parent.parent
+UT = ROT / "dist"
+OFFENTLIG = ROT / "public"
+BRYTER = ROT / "src" / "data" / "firma.mjs"
+ASTRO = ROT / "node_modules" / "astro" / "bin" / "astro.mjs"
 FORHANDSVISNING_DOMENE = "https://skbyggservice.ubicu.cloud"
 PRODUKSJONSDOMENE = "https://skbyggservice.no"
 KJENTE = (
@@ -48,16 +53,20 @@ def f(melding):
 
 
 def html_sider(rot):
-    return sorted(p for p in rot.rglob("*.html") if ".git" not in p.parts)
+    return sorted(rot.rglob("*.html"))
 
 
 def main():
-    forhandsvisning = "FORHANDSVISNING = True" in (ROT / "bygg.py").read_text(encoding="utf-8")
+    if not (UT / "index.html").exists():
+        sys.exit("Finner ikke dist/index.html – kjør `npm run build` først.")
+    forhandsvisning = "export const FORHANDSVISNING = true;" in BRYTER.read_text(encoding="utf-8")
     domene = FORHANDSVISNING_DOMENE if forhandsvisning else PRODUKSJONSDOMENE
 
     print("1) Metadata i bilder")
     n = 0
-    for fil in sorted(list((ROT / "bilder").glob("*")) + list((ROT / "merkevare").glob("*.jpg"))):
+    for fil in sorted(list((OFFENTLIG / "bilder").glob("*")) + list((OFFENTLIG / "merkevare").glob("*.jpg"))):
+        if fil.suffix == ".mp4":
+            continue
         with Image.open(fil) as im:
             n += 1
             if im.getexif() or any(k in im.info for k in ("exif", "xmp", "XML:com.adobe.xmp", "comment")):
@@ -65,13 +74,13 @@ def main():
     print(f"  {n} rasterfiler")
 
     print("2-3) Sidene, lenker og versjonshasher")
-    for side in html_sider(ROT):
+    for side in html_sider(UT):
         t = side.read_text(encoding="utf-8")
-        rel = side.relative_to(ROT).as_posix()
+        rel = side.relative_to(UT).as_posix()
         if forhandsvisning and '<meta name="robots" content="noindex, nofollow, noarchive">' not in t:
             f(f"mangler noindex: {rel}")
-        if re.search(r'\sstyle="', t):
-            f(f"style-attributt (blokkeres av CSP): {rel}")
+        if re.search(r'\sstyle="', t) or "<style" in t:
+            f(f"inline stil (blokkeres av CSP): {rel}")
         if re.search(r"<script(?![^>]*(src=|application/ld\+json))", t):
             f(f"inline-skript (blokkeres av CSP): {rel}")
         if "localhost" in t:
@@ -84,7 +93,7 @@ def main():
             refs += re.findall(r"(/\S+)\s+\d+w", s)
         for ref in refs:
             sti, _, query = ref.partition("?")
-            mal = ROT / sti.lstrip("/")
+            mal = UT / sti.lstrip("/")
             if sti.endswith("/"):
                 mal = mal / "index.html"
             if not mal.exists():
@@ -93,46 +102,57 @@ def main():
                 riktig = hashlib.sha256(mal.read_bytes()).hexdigest()[:10]
                 if query[2:] != riktig:
                     f(f"feil versjonshash i {rel}: {ref} (skal være {riktig})")
-    print(f"  {len(html_sider(ROT))} sider")
+    print(f"  {len(html_sider(UT))} sider")
 
     print("4) CSS")
-    css = (ROT / "css/stil.css").read_text(encoding="utf-8")
+    css = (UT / "css/stil.css").read_text(encoding="utf-8")
     for url in re.findall(r'url\("?(/[^")]+)"?\)', css):
-        if not (ROT / url.lstrip("/")).exists():
+        if not (UT / url.lstrip("/")).exists():
             f(f"død url() i CSS: {url}")
 
     print("5) Faste filer")
-    if (ROT / "CNAME").read_text(encoding="utf-8").strip() != "skbyggservice.ubicu.cloud":
+    if (UT / "CNAME").read_text(encoding="utf-8").strip() != "skbyggservice.ubicu.cloud":
         f("CNAME er feil")
-    if not (ROT / ".nojekyll").exists():
+    if not (UT / ".nojekyll").exists():
         f(".nojekyll mangler")
-    if forhandsvisning and (ROT / "llms.txt").exists():
+    if forhandsvisning and (UT / "llms.txt").exists():
         f("llms.txt finnes i forhåndsvisningen – skal bare lages ved lansering")
-    robots = (ROT / "robots.txt").read_text(encoding="utf-8")
+    robots = (UT / "robots.txt").read_text(encoding="utf-8")
     if "Disallow" in robots:
         f("robots.txt har Disallow – da ser ikke Google noindex-merket")
 
     if forhandsvisning:
         print("6) Lanseringsbryteren (i midlertidig kopi)")
-        with tempfile.TemporaryDirectory() as tmp:
-            kopi = Path(tmp) / "kopi"
-            shutil.copytree(ROT, kopi, ignore=shutil.ignore_patterns(".git", "__pycache__"))
-            b = (kopi / "bygg.py").read_text(encoding="utf-8")
-            (kopi / "bygg.py").write_text(b.replace("FORHANDSVISNING = True", "FORHANDSVISNING = False"), encoding="utf-8")
-            subprocess.run([sys.executable, "-I", str(kopi / "bygg.py")], check=True, cwd=kopi, capture_output=True)
-            for side in html_sider(kopi):
-                t = side.read_text(encoding="utf-8")
-                rel = side.relative_to(kopi).as_posix()
-                for rest in ("noindex", "forhandsvisning", "ubicu.cloud", "Utkast"):
-                    if rest in t:
-                        f(f"etter lansering står «{rest}» igjen i {rel}")
-            if f"Sitemap: {PRODUKSJONSDOMENE}/sitemap.xml" not in (kopi / "robots.txt").read_text(encoding="utf-8"):
-                f("robots.txt ved lansering mangler sitemap")
-            llms = kopi / "llms.txt"
-            if not llms.exists():
-                f("llms.txt mangler ved lansering")
-            elif "ubicu.cloud" in llms.read_text(encoding="utf-8"):
-                f("llms.txt ved lansering peker til forhåndsvisningen")
+        test = ROT / ".lanseringstest"
+        shutil.rmtree(test, ignore_errors=True)
+        try:
+            kopi = test / "kopi"
+            shutil.copytree(ROT, kopi, ignore=shutil.ignore_patterns(
+                ".git", "node_modules", "dist", ".astro", ".lanseringstest", "__pycache__"))
+            b = (kopi / "src/data/firma.mjs").read_text(encoding="utf-8")
+            (kopi / "src/data/firma.mjs").write_text(
+                b.replace("export const FORHANDSVISNING = true;", "export const FORHANDSVISNING = false;"), encoding="utf-8")
+            r = subprocess.run(["node", str(ASTRO), "build"], cwd=kopi, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", env={**__import__("os").environ, "ASTRO_TELEMETRY_DISABLED": "1"})
+            if r.returncode != 0:
+                f("bygget med FORHANDSVISNING = false feilet:\n" + r.stdout[-1500:] + r.stderr[-1500:])
+            else:
+                ut = kopi / "dist"
+                for side in html_sider(ut):
+                    t = side.read_text(encoding="utf-8")
+                    rel = side.relative_to(ut).as_posix()
+                    for rest in ("noindex", "forhandsvisning", "ubicu.cloud", "Utkast"):
+                        if rest in t:
+                            f(f"etter lansering står «{rest}» igjen i {rel}")
+                if f"Sitemap: {PRODUKSJONSDOMENE}/sitemap.xml" not in (ut / "robots.txt").read_text(encoding="utf-8"):
+                    f("robots.txt ved lansering mangler sitemap")
+                llms = ut / "llms.txt"
+                if not llms.exists():
+                    f("llms.txt mangler ved lansering")
+                elif "ubicu.cloud" in llms.read_text(encoding="utf-8"):
+                    f("llms.txt ved lansering peker til forhåndsvisningen")
+        finally:
+            shutil.rmtree(test, ignore_errors=True)
 
     print()
     if feil:
