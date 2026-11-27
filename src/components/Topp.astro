@@ -1,0 +1,32 @@
+---
+import Ikon from './Ikon.astro';
+import { EPOST, FACEBOOK, FIRMA, FORHANDSVISNING, KOMMUNE, NAV, POSTSTED, TLF_URI, TLF_VIS } from '../data/firma.mjs';
+import { svgMaal, versjonert } from '../lib/filer.mjs';
+
+const [b, h] = svgMaal('merkevare/logo.svg');
+---
+<header class="topp">
+  {FORHANDSVISNING && (
+    <div class="forhandsvisning" role="note">
+      <strong>Forhåndsvisning</strong><span class="forhandsvisning__sep" aria-hidden="true">·</span>
+      <span class="forhandsvisning__lang">Utkast til ny nettside for {FIRMA}, laget av Ubicu AS. Ikke publisert – siden er skjult for søkemotorer.</span>
+      <span class="forhandsvisning__kort">Utkast – ikke publisert</span>
+    </div>
+  )}
+  <div class="ramme topp__inner">
+    <a class="logo" href="/" aria-label={`${FIRMA} – til forsiden`}><img src={versjonert('merkevare/logo.svg')} width={b} height={h} alt=""></a>
+    <nav class="meny" aria-label="Hovedmeny">{NAV.map(([u, n]) => <a href={u}>{n}</a>)}</nav>
+    <div class="topp__hoyre">
+      <a class="topp__fb" href={FACEBOOK} rel="noopener" aria-label={`${FIRMA} på Facebook`}><Ikon navn="fb" /></a>
+      <a class="topp__tlf" href={`tel:${TLF_URI}`} aria-label={`Ring oss på ${TLF_VIS}`}><Ikon navn="tlf" /><span>{TLF_VIS}</span></a>
+      <a class="knapp knapp--liten" href="/#kontakt">Be om befaring</a>
+      <button class="luke" type="button" aria-expanded="false" aria-controls="mobilmeny" aria-label="Åpne menyen"><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="mobilmeny" id="mobilmeny">
+  <nav aria-label="Meny for mobil">{NAV.map(([u, n]) => <a href={u}>{n}</a>)}<a href="/#kontakt">Kontakt</a></nav>
+  <a class="knapp" href={`tel:${TLF_URI}`}><Ikon navn="tlf" />Ring {TLF_VIS}</a>
+  <a class="mobilmeny__fb" href={FACEBOOK} rel="noopener"><Ikon navn="fb" />Facebook</a>
+  <p class="mobilmeny__kontakt"><a href={`mailto:${EPOST}`}>{EPOST}</a><br>{POSTSTED} · {KOMMUNE}</p>
+</div>

@@ -1,0 +1,33 @@
+---
+import { EPOST, FACEBOOK, FIRMA, KOMMUNE, NAV, ORGNR, POSTNR, POSTSTED, TLF_URI, TLF_VIS, UBICU_URL } from '../data/firma.mjs';
+import { svgMaal, versjonert } from '../lib/filer.mjs';
+
+const [b, h] = svgMaal('merkevare/logo-skilt.svg');
+---
+<footer class="bunn">
+  <div class="ramme bunn__topp">
+    <div>
+      <a class="logo logo--skilt" href="/" aria-label={FIRMA}><img src={versjonert('merkevare/logo-skilt.svg')} width={b} height={h} alt=""></a>
+      <p class="bunn__om">Snekkerfirma fra {POSTSTED}. Nybygg, tilbygg, rehabilitering, graving, drenering og massetransport i {KOMMUNE} og omegn.</p>
+    </div>
+    <div>
+      <h2>Kontakt</h2>
+      <ul>
+        <li><a href={`tel:${TLF_URI}`}>{TLF_VIS}</a></li>
+        <li><a href={`mailto:${EPOST}`}>{EPOST}</a></li>
+        <li><a href={FACEBOOK} rel="noopener">Facebook</a></li>
+        <li>{POSTNR} {POSTSTED}</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Sider</h2>
+      <ul>{NAV.map(([u, n]) => <li><a href={u}>{n}</a></li>)}<li><a href="/personvern/">Personvern</a></li></ul>
+    </div>
+  </div>
+  <svg class="bunn__kjempe" viewBox="0 0 1000 118" aria-hidden="true" focusable="false"><text x="0" y="104" textLength="1000" lengthAdjust="spacingAndGlyphs">SK BYGGSERVICE</text></svg>
+  <div class="ramme bunn__strek">
+    <p>© <span id="aarstall">2026</span> {FIRMA} · Org.nr. {ORGNR}</p>
+    <p><a href="/personvern/">Personvern</a> · Nettside laget i samarbeid med <a href={UBICU_URL} rel="noopener">Ubicu AS</a></p>
+  </div>
+</footer>
+<script is:inline src={versjonert('js/side.js')} defer></script>

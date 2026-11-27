@@ -1,0 +1,32 @@
+---
+import Side from '../layouts/Side.astro';
+import Ikon from '../components/Ikon.astro';
+import { FIRMA, SAMARBEIDSPARTNERE } from '../data/firma.mjs';
+import { brodsmuler } from '../data/strukturert.mjs';
+import { versjonert } from '../lib/filer.mjs';
+---
+<Side
+  tittel={`Samarbeidspartnere | ${FIRMA}`}
+  beskrivelse={`${FIRMA} samarbeider med Ubicu AS om byggesøknader og tegninger – ett lag fra tegning til ferdig bygg.`}
+  kanonisk="/samarbeidspartnere/"
+  ld={[brodsmuler([['Forside', '/'], ['Samarbeidspartnere', '/samarbeidspartnere/']])]}
+  kroppKlasse="undersiden"
+>
+  <article class="tekstside">
+    <div class="ramme tekstside__ramme">
+      <p class="stikk">Samarbeid</p>
+      <h1>Samarbeids&shy;partnere</h1>
+      <p class="tekstside__ingress">Vi bygger. Til det som må på plass før og rundt byggingen, har vi faste partnere vi stoler på – så du har ett lag hele veien.</p>
+      {SAMARBEIDSPARTNERE.map((p) => (
+        <section class="partner" aria-labelledby={`partner-${p.id}`}>
+          <img class="partner__logo" src={versjonert(p.logo)} width={p.logoMaal[0]} height={p.logoMaal[1]} alt={p.navn} decoding="async">
+          <p class="partner__fag">{p.fag}</p>
+          <h2 id={`partner-${p.id}`}>{p.navn}</h2>
+          <p>{p.tekst}</p>
+          <a class="partner__lenke" href={p.url} rel="noopener">{p.lenketekst} <Ikon navn="pil" /></a>
+        </section>
+      ))}
+      <div class="knapperad"><a class="knapp" href="/#kontakt">Be om befaring <Ikon navn="pil" /></a></div>
+    </div>
+  </article>
+</Side>

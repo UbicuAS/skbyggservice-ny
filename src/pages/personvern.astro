@@ -1,0 +1,38 @@
+---
+import Side from '../layouts/Side.astro';
+import { EPOST, FIRMA, FORHANDSVISNING, ORGNR, POSTNR, POSTSTED } from '../data/firma.mjs';
+---
+<Side
+  tittel={`Personvern | ${FIRMA}`}
+  beskrivelse={`Slik behandler ${FIRMA} opplysningene du gir oss når du tar kontakt. Ingen informasjonskapsler og ingen sporing.`}
+  kanonisk="/personvern/"
+  kroppKlasse="undersiden"
+>
+  <article class="tekstside">
+    <div class="ramme tekstside__ramme">
+      <p class="stikk">Personvern</p>
+      <h1>Personvern&shy;erklæring</h1>
+      {FORHANDSVISNING && <p class="tekstside__merk">Utkast. Teksten må gjennomgås og godkjennes av {FIRMA} før siden lanseres.</p>}
+      <p class="tekstside__ingress">Her forklarer vi hvilke opplysninger vi tar imot når du kontakter oss, hva vi bruker dem til og hvilke rettigheter du har.</p>
+
+      <h2>Behandlingsansvarlig</h2>
+      <p>{FIRMA}, org.nr. {ORGNR}, {POSTNR} {POSTSTED}. Spørsmål om personvern sender du til <a href={`mailto:${EPOST}`}>{EPOST}</a>.</p>
+
+      <h2>Når du kontakter oss</h2>
+      <p>Ringer du, sender e-post eller bruker kontaktskjemaet, får vi navnet ditt, kontaktopplysningene dine og det du forteller om jobben. Vi bruker opplysningene bare til å svare deg, gi tilbud og gjennomføre oppdraget.</p>
+      <p>Grunnlaget er at du har bedt oss om noe før en eventuell avtale (personvernforordningen artikkel 6 nr. 1 bokstav b), og vår berettigede interesse i å svare på henvendelser (bokstav f).</p>
+
+      <h2>Hvor lenge vi tar vare på opplysningene</h2>
+      <p>Henvendelser som ikke blir til et oppdrag, sletter vi senest tolv måneder etter siste kontakt. Blir det et oppdrag, oppbevarer vi det regnskapsloven og bokføringsloven krever.</p>
+
+      <h2>Informasjonskapsler og sporing</h2>
+      <p>Nettsiden bruker ingen informasjonskapsler og ingen analyse- eller sporingsverktøy. Skrifter og bilder lastes fra nettsidens egen server, ikke fra tredjeparter.</p>
+
+      <h2>Leverandører</h2>
+      <p>Nettsiden ligger hos en ekstern leverandør, som av sikkerhetshensyn kan føre tekniske logger (blant annet IP-adresse) i en kort periode. Vi deler ikke opplysningene dine med andre, og vi selger dem aldri.</p>
+
+      <h2>Rettighetene dine</h2>
+      <p>Du kan be om innsyn i, retting av og sletting av opplysningene vi har om deg. Kontakt oss på <a href={`mailto:${EPOST}`}>{EPOST}</a>. Mener du at vi behandler opplysningene feil, kan du klage til <a href="https://www.datatilsynet.no/" rel="noopener">Datatilsynet</a>.</p>
+    </div>
+  </article>
+</Side>

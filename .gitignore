@@ -5,3 +5,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 *.tmp
+
+# Node og Astro
+node_modules/
+dist/
+.astro/

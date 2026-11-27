@@ -1,0 +1,15 @@
+---
+import Side from '../layouts/Side.astro';
+import Ikon from '../components/Ikon.astro';
+import { FIRMA, TLF_URI, TLF_VIS } from '../data/firma.mjs';
+---
+<Side tittel={`Fant ikke siden | ${FIRMA}`} beskrivelse="Siden finnes ikke." kroppKlasse="undersiden">
+  <section class="tom-side">
+    <div class="ramme">
+      <p class="stikk">Feil 404</p>
+      <h1>Her står det<br>ingenting ennå.</h1>
+      <p>Siden du lette etter finnes ikke. Kanskje er lenken gammel, eller så er det en skrivefeil i adressen.</p>
+      <div class="knapperad"><a class="knapp" href="/">Til forsiden <Ikon navn="pil" /></a><a class="knapp knapp--tom" href={`tel:${TLF_URI}`}><Ikon navn="tlf" />{TLF_VIS}</a></div>
+    </div>
+  </section>
+</Side>

@@ -1,0 +1,61 @@
+---
+import Topp from '../components/Topp.astro';
+import Bunn from '../components/Bunn.astro';
+import { CSP, DOMENE, FIRMA, FORHANDSVISNING } from '../data/firma.mjs';
+import { NETTSTED, ORGANISASJON } from '../data/strukturert.mjs';
+import { versjonert } from '../lib/filer.mjs';
+
+interface Props {
+  tittel: string;
+  beskrivelse: string;
+  kanonisk?: string;
+  ld?: object[];
+  kroppKlasse?: string;
+}
+const { tittel, beskrivelse, kanonisk, ld = [], kroppKlasse = '' } = Astro.props;
+const klasse = [kroppKlasse, FORHANDSVISNING ? 'har-banner' : ''].filter(Boolean).join(' ') || undefined;
+const robots = FORHANDSVISNING
+  ? 'noindex, nofollow, noarchive'
+  : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+// «</» escapes, så ingen tekst kan lukke skript-taggen.
+const strukturert = [ORGANISASJON, NETTSTED, ...ld].map((x) => JSON.stringify(x, null, 1).replaceAll('</', '<\\/'));
+---
+<!doctype html>
+<html lang="nb-NO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content={CSP}>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>{tittel}</title>
+  <meta name="description" content={beskrivelse}>
+  {kanonisk && <link rel="canonical" href={`${DOMENE}${kanonisk}`}>}
+  <meta name="robots" content={robots}>
+  <meta name="theme-color" content="#0d0c0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content={FIRMA}>
+  <meta property="og:locale" content="nb_NO">
+  <meta property="og:title" content={tittel}>
+  <meta property="og:description" content={beskrivelse}>
+  {kanonisk && <meta property="og:url" content={`${DOMENE}${kanonisk}`}>}
+  <meta property="og:image" content={`${DOMENE}/merkevare/delebilde.jpg`}>
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Illustrasjon: råbygg i tre med arbeidslys og sirkelsag">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href={versjonert('merkevare/favicon.svg')} type="image/svg+xml">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fonter/inter-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonter/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <slot name="hode" />
+  <link rel="stylesheet" href={versjonert('css/stil.css')}>
+  {strukturert.map((json) => <script is:inline type="application/ld+json" set:html={json} />)}
+</head>
+<body class={klasse}>
+  <a class="hopplenke" href="#innhold">Hopp til innholdet</a>
+  <Topp />
+  <main id="innhold"><slot /></main>
+  <Bunn />
+</body>
+</html>
